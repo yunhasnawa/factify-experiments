@@ -1,0 +1,5 @@
+emoji
+python-dotenv
+requests
+groq
+ollama
