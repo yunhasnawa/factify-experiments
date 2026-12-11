@@ -16,8 +16,6 @@ import emoji
 from dotenv import load_dotenv
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-# local clone of https://github.com/Silfinazarina/factify_hoax_detector (test set and pipeline results)
-REPO = os.getenv("FACTIFY_REPO", os.path.join(ROOT, "..", "factify_hoax_detector"))
 try:  # optional: GROQ_API_KEY may also come from the environment
     load_dotenv(os.path.join(ROOT, ".env"))
 except OSError as e:
@@ -99,7 +97,7 @@ def main():
     if os.path.exists(out):
         with open(out, encoding="utf-8") as fh:
             done = {r["id"] for r in csv.DictReader(fh)}
-    with open(os.getenv("B1_DATASET", os.path.join(REPO, "dataset/csv/dataset_pengujian_revisi.csv")), encoding="utf-8-sig") as fh:
+    with open(os.getenv("B1_DATASET", os.path.join(ROOT, "data", "test_set.csv")), encoding="utf-8-sig") as fh:
         data = list(csv.DictReader(fh))
     ask = make_asker(a.backend, a.model)
     fields = ["id", "ground_truth", "prediction", "latency", "raw"]

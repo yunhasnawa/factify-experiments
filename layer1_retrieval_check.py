@@ -3,7 +3,7 @@
 For each test item that originally came from TurnBackHoax (TBH), re-run the
 TBH search exactly as main.py does (method "title", then "content", limit 20,
 first non-empty result wins), using the search keyword each model actually
-generated (saved in the hasil/ CSVs). Records:
+generated (saved in pipeline_results/). Records:
   - number of candidates and the method that returned them
   - whether the source TBH article (same id) is among the candidates
   - candidate label counts (Benar/Salah/other)
@@ -15,15 +15,15 @@ import requests
 from dotenv import load_dotenv
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-# local clone of https://github.com/Silfinazarina/factify_hoax_detector (test set and pipeline results)
-REPO = os.getenv("FACTIFY_REPO", os.path.join(ROOT, "..", "factify_hoax_detector"))
+DATA = os.path.join(ROOT, "data")
+RESULTS = os.path.join(ROOT, "pipeline_results")
 load_dotenv(os.path.join(ROOT, ".env"))
 KEY = os.getenv("TURNBACKHOAX_API_KEY")
 URL = "https://yudistira.turnbackhoax.id/api/antihoax/search"
 RUNS = {
-    "gpt-oss-120b": "hasil/gpt-120b-revised/hasil_pengujian_gpt_revisi.csv",
-    "llama-3.1-8b": "hasil/llama8b/hasil_pengujian_llama8b.csv",
-    "llama-3.2-3b": "hasil/llama3b-revised/hasil_pengujian_revisi.csv",
+    "gpt-oss-120b": "gpt-oss-120b.csv",
+    "llama-3.1-8b": "llama-3.1-8b.csv",
+    "llama-3.2-3b": "llama-3.2-3b.csv",
 }
 OUT = os.path.join(ROOT, "output", "layer1_retrieval.csv")
 
@@ -44,11 +44,9 @@ def search(keyword):
 
 
 def main():
-    tbh_ids = set()
-    for f in ["dataset_benar_TBH.csv", "dataset_salah_TBH.csv"]:
-        with open(os.path.join(REPO, "dataset/csv", f), encoding="utf-8-sig") as fh:
-            tbh_ids |= {r["id"].strip() for r in csv.DictReader(fh)}
-    with open(os.path.join(REPO, "dataset/csv/dataset_pengujian_revisi.csv"), encoding="utf-8-sig") as fh:
+    with open(os.path.join(DATA, "turnbackhoax_item_ids.csv"), encoding="utf-8-sig") as fh:
+        tbh_ids = {r["id"].strip() for r in csv.DictReader(fh)}
+    with open(os.path.join(DATA, "test_set.csv"), encoding="utf-8-sig") as fh:
         test = {r["id"].strip(): r for r in csv.DictReader(fh)}
     items = [i for i in test if i in tbh_ids]
     print("TBH-derived test items:", len(items), file=sys.stderr)
@@ -56,7 +54,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     rows = []
     for model, path in RUNS.items():
-        with open(os.path.join(REPO, path), encoding="utf-8-sig") as fh:
+        with open(os.path.join(RESULTS, path), encoding="utf-8-sig") as fh:
             res = {r["id"].strip(): r for r in csv.DictReader(fh)}
         for i in items:
             r = res.get(i, {})
